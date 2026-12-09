@@ -4,6 +4,10 @@ An [AutoHotkey v2](https://www.autohotkey.com/) script that splits an ultrawide 
 
 It's built for super-ultrawide (32:9) monitors, but works on any screen shape.
 
+## Demo
+
+https://github.com/user-attachments/assets/9c05d4c1-cbbf-4e69-b916-4c1489afaa4d
+
 ## Gaming in 16:9 on an ultrawide
 
 Many games don't support 32:9, or look stretched in it. Playing them fullscreen gives you black bars, or stretched, cut-off UI.
@@ -30,6 +34,7 @@ Exclusive fullscreen games can't be moved this way; switch them to windowed mode
 - **Taskbar toggle:** hide the taskbar completely (no pop-up when the mouse touches the edge) and give its space to your windows, or bring it back.
 - **Side dimmers:** darken the left and/or right slot in several steps.
 - **Screen shape detection:** the center slot's width is picked automatically for 32:9, 21:9 and 16:9 screens, or set it yourself.
+- **Rebindable hotkeys:** every key can be changed by editing the script in Notepad or any other text editor.
 - **Self-healing:** hotkeys, the hidden taskbar and the dimmers recover by themselves after sleep, lock/unlock, Explorer restarts and monitor changes.
 - **Safe exit:** windows get their borders back and the taskbar returns when the script closes.
 
@@ -73,7 +78,7 @@ Remove-Item "$([Environment]::GetFolderPath('Startup'))\ultrawideTools.lnk"
 
 Snapping a window into a slot that's taken puts the window that was there back where it came from.
 
-All keys can be changed at the top of the script, and a key can be turned off by setting it to `""`.
+**All hotkeys are rebindable:** open `ultrawideTools.ahk` in Notepad or any other text editor, change the keys at the top, save, and double-click the script to reload it. A key can be turned off by setting it to `""`.
 
 ## Settings
 
