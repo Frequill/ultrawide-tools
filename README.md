@@ -40,7 +40,7 @@ Exclusive fullscreen games can't be moved this way; switch them to windowed mode
 - **Automatic 16:9 center:** on any ultrawide, the center slot is a 16:9 screen at the monitor's full height (1080p, 1440p or 4K, depending on the monitor). On regular 16:9 monitors you get three equal slots. You can also set the width yourself.
 - **Rebindable hotkeys:** every key can be changed by editing the script in Notepad or any other text editor.
 - **Self-healing:** hotkeys, the hidden taskbar and the dimmers recover by themselves after sleep, lock/unlock, Explorer restarts and monitor changes.
-- **Safe exit:** windows get their borders back and the taskbar returns when the script closes.
+- **Safe exit:** windows get their borders back and the taskbar returns when you exit the script normally.
 
 ## Install
 
@@ -52,7 +52,7 @@ Exclusive fullscreen games can't be moved this way; switch them to windowed mode
 
    or download the installer from [autohotkey.com](https://www.autohotkey.com/).
 
-2. [Download `ultrawideTools.ahk`](https://github.com/Frequill/ultrawide-tools/releases/latest/download/ultrawideTools.ahk), put it anywhere you like and double-click it. A green **H** icon in the system tray shows it's running.
+2. [Download `ultrawideTools.ahk`](https://github.com/Frequill/ultrawide-tools/releases/latest/download/ultrawideTools.ahk), put it anywhere you like and double-click it. A green **H** icon in the system tray shows it's running (Windows may hide it under the **^** arrow).
 
 ### Start it with Windows (optional)
 
@@ -121,7 +121,7 @@ Save the file and double-click it again to reload it.
 
 ## Good to know
 
-- Made and tested on Windows 11. It hasn't been tested on Windows 10, where square corners and the hidden border line aren't available.
+- Made and tested on Windows 11. It hasn't been tested on Windows 10; removing the rounded corners and the border line around windows is a Windows 11 feature.
 - Windows of apps running as administrator can only be moved when `RUN_AS_ADMIN` is `true`.
 - The slots are worked out per monitor, for the monitor the window is on. The dimmers cover the primary monitor.
 
