@@ -31,13 +31,16 @@ KEY_RESET         := "!+vk28"    ; Alt+Shift+Down   reset everything (windows, t
 ; ------------------------------------------------------------
 ; SETTINGS
 ; ------------------------------------------------------------
-; How wide the center slot is, as a share of the screen width (the sides split the rest).
-; "auto" picks it for each monitor from its shape. To choose yourself, put a ; in front
-; of the "auto" line and remove the ; from one of the lines below it.
+; How wide the center slot is (the side slots split the rest).
+; "auto": on ultrawide monitors, the center is a 16:9 screen at the monitor's full height,
+;   e.g. 2560x1440 on 5120x1440 and 3440x1440, 3840x2160 on 7680x2160, 1920x1080 on
+;   3840x1080 and 2560x1080. On 16:9 and other regular monitors: three equal slots.
+; To choose yourself, put a ; in front of the "auto" line and remove the ; from one of the
+; lines below it (a share of the screen width).
 CENTER_RATIO := "auto"
-; CENTER_RATIO := 0.50   ; 32:9 super-ultrawide (5120x1440, 3840x1080): center = a 16:9 screen
-; CENTER_RATIO := 0.40   ; 21:9 ultrawide (3440x1440, 2560x1080, 3840x1600)
-; CENTER_RATIO := 0.334  ; 16:9, 16:10 and others: three equal slots
+; CENTER_RATIO := 0.50   ; half the width
+; CENTER_RATIO := 0.40   ; a narrower center, for wider side slots on 21:9 monitors
+; CENTER_RATIO := 0.334  ; three equal slots
 
 BORDERLESS      := true                 ; snapped windows lose their Windows title bar and borders
 DARKNESS_LEVELS := [128, 179, 217, 255] ; dimmer opacity steps (255 = black)
@@ -265,7 +268,7 @@ PlaceInSlot(hwnd) {
 
     ; Pick the monitor BEFORE un-maximizing (the normal position may be on another screen).
     GetWindowMonitor(hwnd, &mon, &work)
-    target := SlotRect(info.slot, work)
+    target := SlotRect(info.slot, work, mon)
 
     ; Maximized/minimized windows fight being moved (Chrome, Office...) -> restore first,
     ; except windows that are snapped maximized on purpose (see MAXIMIZED_LAYOUT).
@@ -394,23 +397,25 @@ PruneDead() {
     UnwatchUnused()
 }
 
-; The center slot's share of the width: the setting, or picked from the screen's shape.
-CenterRatio(area) {
+; The center slot's width: the setting, or (auto) 16:9 at the monitor's full height on
+; ultrawides. Uses the full height, not the work area's, so hiding/showing the taskbar
+; doesn't change it, and with the taskbar hidden the center is an exact 16:9 screen.
+CenterWidth(work, mon) {
     if CENTER_RATIO != "auto"
-        return CENTER_RATIO
-    shape := area.w / area.h
-    return shape >= 3.0 ? 0.50      ; 32:9 super-ultrawide (shape 3.6)
-         : shape >= 2.1 ? 0.40      ; 21:9 ultrawide (shape 2.4)
-         : 1 / 3                    ; 16:9, 16:10 and others: three equal slots
+        return Round(work.w * CENTER_RATIO)
+    w := Round(mon.h * 16 / 9)
+    return mon.w / mon.h >= 2.2 && w < work.w ? w : Round(work.w / 3)   ; 21:9 is 2.33-2.4
 }
 
-SlotRect(slot, work) {
-    centerW := Round(work.w * CenterRatio(work))
-    sideW := (work.w - centerW) // 2
+; work = the usable area to split (monitor minus taskbar), mon = the whole monitor.
+SlotRect(slot, work, mon) {
+    centerW := CenterWidth(work, mon)
+    leftW := (work.w - centerW) // 2
+    rightW := work.w - centerW - leftW                      ; gets the odd pixel, if any
     switch slot {
-        case "left":  return {x: work.x, y: work.y, w: sideW, h: work.h}
-        case "right": return {x: work.x + work.w - sideW, y: work.y, w: sideW, h: work.h}
-        default:      return {x: work.x + sideW, y: work.y, w: work.w - 2 * sideW, h: work.h}
+        case "left":  return {x: work.x, y: work.y, w: leftW, h: work.h}
+        case "right": return {x: work.x + work.w - rightW, y: work.y, w: rightW, h: work.h}
+        default:      return {x: work.x + leftW, y: work.y, w: centerW, h: work.h}
     }
 }
 
@@ -552,7 +557,7 @@ CycleDimmer(side) {
 ShowDimmer(side) {
     d := Dimmers[side]
     MonitorRects(DllCall("MonitorFromPoint", "Int64", 0, "UInt", 1, "Ptr"), &mon, &work)
-    r := SlotRect(side, mon)
+    r := SlotRect(side, mon, mon)
     WinSetTransparent(DARKNESS_LEVELS[d.level], d.gui)
     d.gui.Show("NA x" r.x " y" r.y " w" r.w " h" r.h)   ; NA = never steal focus
 }

@@ -21,7 +21,7 @@ Gaming on ultrawide is often a mixed bag. Sometimes games don't support ultrawid
 With ultrawideTools, run the game **in windowed mode** at 16:9 instead, and snap it to the center slot:
 
 1. Press **Alt+Down** to hide the taskbar, so the full screen height is free.
-2. In the game, pick **windowed** mode and a 16:9 resolution that matches your screen height (2560×1440 on a 5120×1440 monitor, 1920×1080 on a 3840×1080 monitor).
+2. In the game, pick **windowed** mode and a 16:9 resolution that matches your screen height (2560×1440 on a 5120×1440 or 3440×1440 monitor, 1920×1080 on a 3840×1080 or 2560×1080 monitor).
 3. Click the game window and press **Alt+Up**.
 
 On an ultrawide monitor, the center slot is exactly a 16:9 screen, so the game becomes a borderless 16:9 picture in the middle, at its full resolution, without scaling. Next to it you get:
@@ -37,7 +37,7 @@ Exclusive fullscreen games can't be moved this way; switch them to windowed mode
 - **Gap-free and borderless:** snapped windows fill their slot to the pixel, with square corners and no border line. Apps that draw their own title bar (Chrome, Discord, VS Code, File Explorer, Windows Terminal...) keep their own buttons and look right.
 - **Taskbar toggle:** hide the taskbar completely (no pop-up when the mouse touches the edge) and give its space to your windows, or bring it back.
 - **Side dimmers:** darken the left and/or right slot in several steps.
-- **Screen shape detection:** the center slot's width is picked automatically for 32:9, 21:9 and 16:9 screens, or set it yourself.
+- **Automatic 16:9 center:** on any ultrawide, the center slot is a 16:9 screen at the monitor's full height (1080p, 1440p or 4K, depending on the monitor). On regular 16:9 monitors you get three equal slots. You can also set the width yourself.
 - **Rebindable hotkeys:** every key can be changed by editing the script in Notepad or any other text editor.
 - **Self-healing:** hotkeys, the hidden taskbar and the dimmers recover by themselves after sleep, lock/unlock, Explorer restarts and monitor changes.
 - **Safe exit:** windows get their borders back and the taskbar returns when the script closes.
@@ -112,7 +112,7 @@ Open `ultrawideTools.ahk` in a text editor. The settings are at the top, each ex
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `KEY_...` | Alt + arrows | The hotkeys |
-| `CENTER_RATIO` | `"auto"` | The center slot's share of the screen width. `"auto"` gives 50% on 32:9, 40% on 21:9 and equal thirds on 16:9. Set a number such as `0.5` to choose yourself |
+| `CENTER_RATIO` | `"auto"` | How wide the center slot is. `"auto"` makes it 16:9 at the monitor's full height on ultrawides (2560×1440 on 5120×1440 and 3440×1440) and gives three equal slots on 16:9 monitors. Set a share of the screen width such as `0.4` to choose yourself, for example for wider side slots on 21:9 |
 | `BORDERLESS` | `true` | Remove title bars and borders from snapped windows |
 | `DARKNESS_LEVELS` | `[128, 179, 217, 255]` | The dimmer steps (255 = black) |
 | `RUN_AS_ADMIN` | `false` | Set to `true` to also move windows of apps that run as administrator |
