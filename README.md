@@ -8,6 +8,8 @@ It's built for super-ultrawide (32:9) monitors, but works on any screen shape.
 
 https://github.com/user-attachments/assets/9c05d4c1-cbbf-4e69-b916-4c1489afaa4d
 
+🔊 The video has narration, so turn the sound on in the player.
+
 ## Gaming in 16:9 on an ultrawide
 
 Many games don't support 32:9, or look stretched in it. Playing them fullscreen gives you black bars, or stretched, cut-off UI.
