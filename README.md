@@ -82,7 +82,28 @@ Remove-Item "$([Environment]::GetFolderPath('Startup'))\ultrawideTools.lnk"
 
 Snapping a window into a slot that's taken puts the window that was there back where it came from.
 
-**All hotkeys are rebindable:** open `ultrawideTools.ahk` in Notepad or any other text editor, change the keys at the top, save, and double-click the script to reload it. A key can be turned off by setting it to `""`.
+**All hotkeys are rebindable.** The script itself can be opened with any text editor, like Notepad. This section at the top is where you can change the keybindings if you'd like:
+
+```autohotkey
+; ------------------------------------------------------------
+; HOTKEYS - change the keys here
+;   ! = Alt   + = Shift   ^ = Ctrl   # = Win        e.g. "#!vk25" = Win+Alt+Left
+;   Arrow keys are written as key codes: vk25 = Left, vk26 = Up, vk27 = Right, vk28 = Down.
+;   That's on purpose: written as "Left" etc. they still work, but through AutoHotkey's
+;   keyboard hook, which Windows can silently drop after lock/unlock, sleep or heavy load.
+;   Letters and F-keys can be written normally ("^!s", "^!F9"). Use "" to turn a key off.
+;   Pick combos Windows doesn't use itself (not Win+Left, Win+A...), or they fall back to the hook.
+; ------------------------------------------------------------
+KEY_SNAP_LEFT     := "!vk25"     ; Alt+Left         snap to the left slot
+KEY_SNAP_CENTER   := "!vk26"     ; Alt+Up           snap to the center slot
+KEY_SNAP_RIGHT    := "!vk27"     ; Alt+Right        snap to the right slot
+KEY_TASKBAR       := "!vk28"     ; Alt+Down         hide / show the taskbar
+KEY_DIM_LEFT      := "!+vk25"    ; Alt+Shift+Left   cycle the left dimmer
+KEY_DIM_RIGHT     := "!+vk27"    ; Alt+Shift+Right  cycle the right dimmer
+KEY_RESET         := "!+vk28"    ; Alt+Shift+Down   reset everything (windows, taskbar, dimmers)
+```
+
+Save the file and double-click the script again to reload it with your new keys.
 
 ## Settings
 
