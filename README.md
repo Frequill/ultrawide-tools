@@ -4,6 +4,10 @@ An [AutoHotkey v2](https://www.autohotkey.com/) script that splits an ultrawide 
 
 It's built for super-ultrawide (32:9) monitors, but works on any screen shape.
 
+[![Download ultrawideTools.ahk](https://img.shields.io/badge/Download-ultrawideTools.ahk-2ea44f?style=for-the-badge&logo=autohotkey&logoColor=white)](https://github.com/Frequill/ultrawide-tools/releases/latest/download/ultrawideTools.ahk)
+
+Save the script anywhere on your PC. With [AutoHotkey v2](#install) installed, just double-click it and you're good to go.
+
 ## Demo
 
 https://github.com/user-attachments/assets/9c05d4c1-cbbf-4e69-b916-4c1489afaa4d
@@ -50,7 +54,7 @@ Exclusive fullscreen games can't be moved this way; switch them to windowed mode
 
    or download the installer from [autohotkey.com](https://www.autohotkey.com/).
 
-2. Download [`ultrawideTools.ahk`](ultrawideTools.ahk), put it anywhere you like and double-click it. A green **H** icon in the system tray shows it's running.
+2. [Download `ultrawideTools.ahk`](https://github.com/Frequill/ultrawide-tools/releases/latest/download/ultrawideTools.ahk), put it anywhere you like and double-click it. A green **H** icon in the system tray shows it's running.
 
 ### Start it with Windows (optional)
 
