@@ -2,7 +2,7 @@
 
 An [AutoHotkey v2](https://www.autohotkey.com/) script that splits an ultrawide monitor into three slots (left, center and right) and snaps windows into them with one key press. Snapped windows lose their borders and fill their slot exactly, with no gaps.
 
-It's built for super-ultrawide (32:9) monitors, but works on any screen shape.
+It's built for ultrawide monitors, but should work on any screen shape.
 
 [![Download ultrawideTools.ahk](https://img.shields.io/badge/Download-ultrawideTools.ahk-2ea44f?style=for-the-badge&logo=autohotkey&logoColor=white)](https://github.com/Frequill/ultrawide-tools/releases/latest/download/ultrawideTools.ahk)
 
@@ -16,7 +16,7 @@ https://github.com/user-attachments/assets/9c05d4c1-cbbf-4e69-b916-4c1489afaa4d
 
 ## Gaming in 16:9 on an ultrawide
 
-Many games don't support 32:9, or look stretched in it. Playing them fullscreen gives you black bars, or stretched, cut-off UI.
+Gaming on ultrawide is often a mixed bag. Sometimes games don't support ultrawide aspect ratios, other times you just want to play a game in regular widescreen (16:9), but that often gives you black bars...
 
 With ultrawideTools, run the game **in windowed mode** at 16:9 instead, and snap it to the center slot:
 
@@ -24,12 +24,10 @@ With ultrawideTools, run the game **in windowed mode** at 16:9 instead, and snap
 2. In the game, pick **windowed** mode and a 16:9 resolution that matches your screen height (2560×1440 on a 5120×1440 monitor, 1920×1080 on a 3840×1080 monitor).
 3. Click the game window and press **Alt+Up**.
 
-On a 32:9 monitor the center slot is exactly a 16:9 screen, so the game becomes a borderless 16:9 picture in the middle, at its full resolution, without scaling. Next to it you get:
+On an ultrawide monitor, the center slot is exactly a 16:9 screen, so the game becomes a borderless 16:9 picture in the middle, at its full resolution, without scaling. Next to it you get:
 
-- **Space on the sides** for a guide, chat, Discord or a video, each snapped with Alt+Left / Alt+Right.
-- **Dimmers** (Alt+Shift+Left / Right) that darken the side slots step by step, down to black, so the game stands alone without distractions. They're click-through, so the windows under them still work.
-
-On a 21:9 monitor the center slot is narrower by default (40%). For a 16:9 center, set `CENTER_RATIO` to the screen height × 16/9 ÷ the screen width, for example `0.744` on 3440×1440. See [Settings](#settings).
+- **Space on the sides** for a guide, chat, Discord or youtube/twitch etc, each snapped with Alt+Left / Alt+Right.
+- **Dimmers** (Alt+Shift+Left / Right) that darken the side slots step by step, down to black, so the game stands alone without distractions. They're click-through, so the windows under them still work, steam/discord notifications will STILL show up, even if that part of the screen is otherwise dimmed.
 
 Exclusive fullscreen games can't be moved this way; switch them to windowed mode first.
 
@@ -106,6 +104,6 @@ Save the file and double-click it again to reload it.
 - Windows of apps running as administrator can only be moved when `RUN_AS_ADMIN` is `true`.
 - The slots are worked out per monitor, for the monitor the window is on. The dimmers cover the primary monitor.
 
-## Free for everyone
+## Free for everyone!
 
 I hereby grant everyone and anyone permission to use this however they'd like. Copy it, change it, share it, I don't care lol
