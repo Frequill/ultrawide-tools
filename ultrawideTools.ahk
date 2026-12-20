@@ -72,12 +72,12 @@ WS_POPUP      := 0x80000000
 WS_CHILD      := 0x40000000
 
 SWP_NOSIZE := 0x1, SWP_NOMOVE := 0x2, SWP_NOZORDER := 0x4, SWP_NOACTIVATE := 0x10
-SWP_FRAMECHANGED := 0x20, SWP_NOOWNERZORDER := 0x200
+SWP_FRAMECHANGED := 0x20, SWP_NOOWNERZORDER := 0x200, SWP_NOSENDCHANGING := 0x400
 
 ; ------------------------------------------------------------
 ; STATE
 ; ------------------------------------------------------------
-global Managed := Map()                 ; hwnd -> {slot, style, placement, placedRect, selfDrawn, maxLayout, corner, clipped, pid}
+global Managed := Map()                 ; hwnd -> {slot, style, placement, placedRect, selfDrawn, keepsFrame, frameReturns, bars, maxLayout, corner, clipped, pid}
 global Slots := Map("left", 0, "center", 0, "right", 0)
 global TaskbarHidden := false
 global SavedWorkAreas := []             ; work areas from before the taskbar was hidden
@@ -171,12 +171,32 @@ OnShellHook(wParam, *) {
         SetTimer(RefreshTileLook, -80)
 }
 
+; The shell hook misses windows that get the focus as they open, so the black bars go by this event.
+DllCall("SetWinEventHook", "UInt", 0x3, "UInt", 0x3, "Ptr", 0, "Ptr", CallbackCreate(OnForeground, , 7)  ; EVENT_SYSTEM_FOREGROUND
+    , "UInt", 0, "UInt", 0, "UInt", 0, "Ptr")
+
+OnForeground(*) {
+    if Managed.Count
+        SetTimer(RefreshBars, -10)
+}
+
+RefreshBars() {
+    for hwnd in Array(Managed*)
+        if DllCall("IsWindow", "Ptr", hwnd) && !IsHung(hwnd)
+            UpdateBars(hwnd)
+}
+
 RefreshTileLook() {
     if !BORDERLESS
         return
     for hwnd in Array(Managed*)
-        if DllCall("IsWindow", "Ptr", hwnd) && !IsHung(hwnd)
+        if DllCall("IsWindow", "Ptr", hwnd) && !IsHung(hwnd) {
             SetTileLook(hwnd, true)
+            if PutFrameBack(hwnd) && IsStillPlaced(hwnd, 64)    ; its frame can make it a bit bigger
+                try HandleFrameBack(hwnd)
+            UpdateBars(hwnd)
+        } else
+            DropBars(Managed[hwnd])
 }
 
 ; Re-register every hotkey with Windows. Cheap, and repairs a lost registration.
@@ -260,7 +280,7 @@ Capture(hwnd) {
     NumPut("UInt", 44, wp, 0)
     DllCall("GetWindowPlacement", "Ptr", hwnd, "Ptr", wp)
     Managed[hwnd] := {slot: "", style: GetStyle(hwnd), placement: wp, placedRect: "",
-        selfDrawn: "", maxLayout: false, corner: GetCornerPreference(hwnd), clipped: false, pid: 0}
+        selfDrawn: "", keepsFrame: false, frameReturns: 0, bars: 0, maxLayout: false, corner: GetCornerPreference(hwnd), clipped: false, pid: 0}
 }
 
 PlaceInSlot(hwnd) {
@@ -301,7 +321,7 @@ PlaceInSlot(hwnd) {
     ; Some apps adjust themselves right after a move/restyle, so verify and retry.
     ok := false
     loop 4 {
-        MoveVisible(hwnd, target, info.selfDrawn)
+        MoveVisible(hwnd, target, info.selfDrawn, info.keepsFrame)
         v := FittedRect(hwnd, info.selfDrawn)
         ; Size tolerance is loose on purpose: terminals etc. snap to whole text cells.
         if Abs(v.x - target.x) <= 4 && Abs(v.y - target.y) <= 4
@@ -312,6 +332,11 @@ PlaceInSlot(hwnd) {
         Sleep 40
     }
 
+    if PutFrameBack(hwnd)
+        return HandleFrameBack(hwnd)
+    if info.keepsFrame
+        CenterInSlot(hwnd, target)
+
     info.placedRect := FittedRect(hwnd, info.selfDrawn)
     ; After the move: restyling/moving can make Windows reset the border line,
     ; and some apps (Discord) reset it again a moment later, so repeat it shortly.
@@ -320,6 +345,7 @@ PlaceInSlot(hwnd) {
         SetTimer(RefreshTileLook, -300)
         if info.selfDrawn
             ClipToContent(hwnd)
+        UpdateBars(hwnd)
     }
     Redraw(hwnd)
     return ok
@@ -329,6 +355,7 @@ Release(hwnd) {
     if !Managed.Has(hwnd)
         return
     info := Managed.Delete(hwnd)
+    DropBars(info)
     if info.slot != "" && Slots[info.slot] = hwnd
         Slots[info.slot] := 0
     UnwatchUnused()
@@ -379,18 +406,19 @@ RelayoutAll() {
         }
 }
 
-IsStillPlaced(hwnd) {
+IsStillPlaced(hwnd, tolerance := 4) {
     r := Managed[hwnd].placedRect
     if !IsObject(r) || WinGetMinMax(hwnd) != (Managed[hwnd].maxLayout ? 1 : 0)
         return false
     v := FittedRect(hwnd, Managed[hwnd].selfDrawn)
-    return Abs(v.x - r.x) <= 4 && Abs(v.y - r.y) <= 4 && Abs(v.w - r.w) <= 4 && Abs(v.h - r.h) <= 4
+    return Abs(v.x - r.x) <= tolerance && Abs(v.y - r.y) <= tolerance
+        && Abs(v.w - r.w) <= tolerance && Abs(v.h - r.h) <= tolerance
 }
 
 PruneDead() {
     for hwnd in Array(Managed*)
         if !DllCall("IsWindow", "Ptr", hwnd)
-            Managed.Delete(hwnd)
+            DropBars(Managed.Delete(hwnd))
     for slot, hwnd in Slots.Clone()
         if hwnd && !Managed.Has(hwnd)
             Slots[slot] := 0
@@ -638,6 +666,73 @@ SetFrame(hwnd, frameBits, mask := 0) {
         , "UInt", SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED)
 }
 
+; Did a snapped window get its title bar back after it was taken away?
+PutFrameBack(hwnd) => BORDERLESS && !Managed[hwnd].selfDrawn && (GetStyle(hwnd) & WS_CAPTION) = WS_CAPTION
+
+; Some games (Deus Ex: Revision) put their title bar back whenever they're resized or activated.
+; Take it away once more, as some only do it once. If it comes back again, let them keep it, and
+; treat them like a self-drawn app: fitted by their content, the frame clipped off.
+HandleFrameBack(hwnd) {
+    info := Managed[hwnd]
+    if ++info.frameReturns > 1
+        info.selfDrawn := info.keepsFrame := true
+    return PlaceInSlot(hwnd)
+}
+
+; Windows doesn't let a window with a title bar size itself to much more than the screen's height, so
+; a game that keeps its frame can end up a little short without it. Such a game is centered in its
+; slot, with a black bar above and below for as long as it's there.
+CenterInSlot(hwnd, slot) {
+    c := GetContentRect(hwnd), wr := Buffer(16, 0)
+    if c.h < slot.h && DllCall("GetWindowRect", "Ptr", hwnd, "Ptr", wr)
+        DllCall("SetWindowPos", "Ptr", hwnd, "Ptr", 0, "Int", NumGet(wr, 0, "Int")
+            , "Int", NumGet(wr, 4, "Int") + slot.y + (slot.h - c.h) // 2 - c.y, "Int", 0, "Int", 0
+            , "UInt", SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOSENDCHANGING)
+}
+
+UpdateBars(hwnd) {
+    info := Managed[hwnd]
+    if !info.keepsFrame
+        return
+    GetWindowMonitor(hwnd, &mon, &work)
+    slot := SlotRect(info.slot, work, mon), c := GetContentRect(hwnd)
+    above := c.y - slot.y, below := slot.y + slot.h - (c.y + c.h)
+    if (above <= 0 && below <= 0) || !IsStillPlaced(hwnd)
+        return DropBars(info)
+    if !info.bars
+        info.bars := {top: BlackBar(), bottom: BlackBar()}
+
+    ; The top bar covers the game's title bar, so it goes in front: above everything while the game
+    ; is active (a click can raise the game), otherwise right above the game, so that it doesn't
+    ; cover other windows. The bottom bar goes behind the game.
+    v := GetVisibleRect(hwnd)                                                       ; the title bar is 1 px wider on each side
+    if WinExist("A") = hwnd {
+        PlaceBar(info.bars.top, -1, v.x, slot.y, v.w, above)                  ; HWND_TOPMOST
+    } else {
+        PlaceBar(info.bars.top, -2, v.x, slot.y, v.w, above)                  ; HWND_NOTOPMOST
+        prev := DllCall("GetWindow", "Ptr", hwnd, "UInt", 3, "Ptr")                 ; GW_HWNDPREV
+        if prev && prev != info.bars.top.Hwnd && !(WinGetExStyle(prev) & 0x8)       ; WS_EX_TOPMOST
+            PlaceBar(info.bars.top, prev, v.x, slot.y, v.w, above)
+    }
+    PlaceBar(info.bars.bottom, hwnd, slot.x, c.y + c.h, slot.w, below)
+}
+
+; Click-through, and never takes the focus.
+BlackBar() {
+    bar := Gui("-Caption +ToolWindow +E0x08000020 -DPIScale")
+    bar.BackColor := "000000"
+    return bar
+}
+
+PlaceBar(bar, after, x, y, w, h) {
+    DllCall("SetWindowPos", "Ptr", bar.Hwnd, "Ptr", after, "Int", x, "Int", y, "Int", w, "Int", Max(h, 0)
+        , "UInt", SWP_NOACTIVATE | SWP_NOOWNERZORDER | (h > 0 ? 0x40 : 0x80))       ; show / hide
+}
+
+DropBars(info) {
+    if info.bars
+        info.bars.top.Destroy(), info.bars.bottom.Destroy(), info.bars := 0
+}
 ; Does the app draw its own title bar? A real Windows title bar sits above the content
 ; (~30 px); an app that draws its own has its content start at the very top (0-1 px).
 IsSelfDrawn(hwnd) {
@@ -661,8 +756,9 @@ UsesMaximizedLayout(hwnd) {
 
 ; Move so the VISIBLE window (excluding Windows 11's invisible resize borders) fills r exactly.
 ; Self-drawn apps are fitted by their content instead; the frame around it is pushed just
-; past the slot edges, where the clip cuts it off.
-MoveVisible(hwnd, r, selfDrawn := false) {
+; past the slot edges, where the clip cuts it off. Windows normally limits a window with a title
+; bar to about the screen's height; unlimited lets the content alone be that tall.
+MoveVisible(hwnd, r, selfDrawn := false, unlimited := false) {
     wr := Buffer(16, 0)
     l := t := rr := b := 0
     if DllCall("GetWindowRect", "Ptr", hwnd, "Ptr", wr) {
@@ -677,7 +773,8 @@ MoveVisible(hwnd, r, selfDrawn := false) {
     }
     DllCall("SetWindowPos", "Ptr", hwnd, "Ptr", 0
         , "Int", r.x - l, "Int", r.y - t, "Int", r.w + l + rr, "Int", r.h + t + b
-        , "UInt", SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_FRAMECHANGED)
+        , "UInt", SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_FRAMECHANGED
+            | (unlimited ? SWP_NOSENDCHANGING : 0))
 }
 
 GetVisibleRect(hwnd) {
@@ -781,6 +878,7 @@ CheckClips() {
             Unclip(hwnd)
         else if !info.clipped && placed && BORDERLESS
             ClipToContent(hwnd)
+        UpdateBars(hwnd)
     }
 }
 
