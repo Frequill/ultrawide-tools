@@ -23,6 +23,7 @@ SetWinDelay 10              ; pause after each window command, in ms (AutoHotkey
 KEY_SNAP_LEFT     := "!vk25"     ; Alt+Left         snap to the left slot
 KEY_SNAP_CENTER   := "!vk26"     ; Alt+Up           snap to the center slot
 KEY_SNAP_RIGHT    := "!vk27"     ; Alt+Right        snap to the right slot
+KEY_CENTER_AS_IS  := "!+vk26"    ; Alt+Shift+Up     center without resizing (for games where the mouse is off)
 KEY_TASKBAR       := "!vk28"     ; Alt+Down         hide / show the taskbar
 KEY_DIM_LEFT      := "!+vk25"    ; Alt+Shift+Left   cycle the left dimmer
 KEY_DIM_RIGHT     := "!+vk27"    ; Alt+Shift+Right  cycle the right dimmer
@@ -77,7 +78,7 @@ SWP_FRAMECHANGED := 0x20, SWP_NOOWNERZORDER := 0x200, SWP_NOSENDCHANGING := 0x40
 ; ------------------------------------------------------------
 ; STATE
 ; ------------------------------------------------------------
-global Managed := Map()                 ; hwnd -> {slot, style, placement, placedRect, selfDrawn, keepsFrame, frameReturns, bars, maxLayout, corner, clipped, pid}
+global Managed := Map()                 ; hwnd -> {slot, style, placement, placedRect, selfDrawn, keepsFrame, frameReturns, asIs, bars, maxLayout, corner, clipped, pid}
 global Slots := Map("left", 0, "center", 0, "right", 0)
 global TaskbarHidden := false
 global SavedWorkAreas := []             ; work areas from before the taskbar was hidden
@@ -103,6 +104,7 @@ for hk, fn in Map(
         KEY_SNAP_LEFT,   SnapToggle.Bind("left"),
         KEY_SNAP_CENTER, SnapToggle.Bind("center"),
         KEY_SNAP_RIGHT,  SnapToggle.Bind("right"),
+        KEY_CENTER_AS_IS, SnapToggle.Bind("center", true),
         KEY_TASKBAR,     ToggleTaskbar,
         KEY_DIM_LEFT,    CycleDimmer.Bind("left"),
         KEY_DIM_RIGHT,   CycleDimmer.Bind("right"),
@@ -231,7 +233,10 @@ HealAfterDisplayChange() {
 ; WINDOW SLOTS
 ; ============================================================
 
-SnapToggle(slot) {
+; asIs: center the window without resizing it. Some older games never notice that their window
+; changed, so the picture gets stretched and the mouse ends up beside what it points at. They
+; keep their title bar too, covered by the black area around them.
+SnapToggle(slot, asIs := false) {
     PruneDead()
     hwnd := GetTargetWindow()
     if !hwnd
@@ -240,6 +245,10 @@ SnapToggle(slot) {
         Notify("That window isn't responding, so it was left alone.")
         return
     }
+
+    ; Snapped the other way before -> start over from how it was.
+    if Managed.Has(hwnd) && Managed[hwnd].asIs != asIs
+        Release(hwnd)
 
     ; Same slot again AND still where we put it -> put it back.
     ; (If you moved/maximized it since, the press re-snaps it instead.)
@@ -262,6 +271,7 @@ SnapToggle(slot) {
     }
 
     Managed[hwnd].slot := slot
+    Managed[hwnd].asIs := asIs
     Slots[slot] := hwnd
 
     ok := PlaceInSlot(hwnd)
@@ -280,7 +290,7 @@ Capture(hwnd) {
     NumPut("UInt", 44, wp, 0)
     DllCall("GetWindowPlacement", "Ptr", hwnd, "Ptr", wp)
     Managed[hwnd] := {slot: "", style: GetStyle(hwnd), placement: wp, placedRect: "",
-        selfDrawn: "", keepsFrame: false, frameReturns: 0, bars: 0, maxLayout: false, corner: GetCornerPreference(hwnd), clipped: false, pid: 0}
+        selfDrawn: "", keepsFrame: false, frameReturns: 0, asIs: false, bars: 0, maxLayout: false, corner: GetCornerPreference(hwnd), clipped: false, pid: 0}
 }
 
 PlaceInSlot(hwnd) {
@@ -288,6 +298,8 @@ PlaceInSlot(hwnd) {
 
     ; Pick the monitor BEFORE un-maximizing (the normal position may be on another screen).
     GetWindowMonitor(hwnd, &mon, &work)
+    if info.asIs
+        work := mon                                     ; may be too tall to fit above the taskbar
     target := SlotRect(info.slot, work, mon)
 
     ; Maximized/minimized windows fight being moved (Chrome, Office...) -> restore first,
@@ -300,6 +312,11 @@ PlaceInSlot(hwnd) {
     if info.clipped
         Unclip(hwnd)                                    ; an old clip would cut the new size
 
+    if info.asIs {
+        info.selfDrawn := info.keepsFrame := true
+        c := GetContentRect(hwnd)
+        target := {x: target.x + Max(target.w - c.w, 0) // 2, y: target.y + Max(target.h - c.h, 0) // 2, w: c.w, h: c.h}
+    }
     ; Checked once, on a restored window that still has its own frame.
     if info.selfDrawn = "" {
         info.selfDrawn := IsSelfDrawn(hwnd)
@@ -311,7 +328,7 @@ PlaceInSlot(hwnd) {
         Sleep 30
     }
 
-    if BORDERLESS {
+    if BORDERLESS && !info.asIs {
         ; Apps that draw their own title bar keep their frame: stripped, they leave a grey
         ; band around themselves (Chromium) or Windows paints a classic Windows 98-style
         ; title bar over them whenever they're activated (Notepad, Explorer...).
@@ -695,9 +712,9 @@ UpdateBars(hwnd) {
     if !info.keepsFrame
         return
     GetWindowMonitor(hwnd, &mon, &work)
-    slot := SlotRect(info.slot, work, mon), c := GetContentRect(hwnd)
+    slot := SlotRect(info.slot, info.asIs ? mon : work, mon), c := GetContentRect(hwnd)
     above := c.y - slot.y, below := slot.y + slot.h - (c.y + c.h)
-    if (above <= 0 && below <= 0) || !IsStillPlaced(hwnd)
+    if (above <= 0 && below <= 0 && c.w >= slot.w) || !IsStillPlaced(hwnd)
         return DropBars(info)
     if !info.bars
         info.bars := {top: BlackBar(), bottom: BlackBar()}
@@ -706,6 +723,8 @@ UpdateBars(hwnd) {
     ; is active (a click can raise the game), otherwise right above the game, so that it doesn't
     ; cover other windows. The bottom bar goes behind the game.
     v := GetVisibleRect(hwnd)                                                       ; the title bar is 1 px wider on each side
+    if v.w < slot.w
+        v.x := slot.x, v.w := slot.w
     if WinExist("A") = hwnd {
         PlaceBar(info.bars.top, -1, v.x, slot.y, v.w, above)                  ; HWND_TOPMOST
     } else {
@@ -714,7 +733,10 @@ UpdateBars(hwnd) {
         if prev && prev != info.bars.top.Hwnd && !(WinGetExStyle(prev) & 0x8)       ; WS_EX_TOPMOST
             PlaceBar(info.bars.top, prev, v.x, slot.y, v.w, above)
     }
-    PlaceBar(info.bars.bottom, hwnd, slot.x, c.y + c.h, slot.w, below)
+    if info.asIs                                                                    ; can be narrower too: black all around
+        PlaceBar(info.bars.bottom, hwnd, slot.x, slot.y, slot.w, slot.h)
+    else
+        PlaceBar(info.bars.bottom, hwnd, slot.x, c.y + c.h, slot.w, below)
 }
 
 ; Click-through, and never takes the focus.

@@ -24,6 +24,8 @@ With ultrawideTools, run the game **in windowed mode** at 16:9 instead, and snap
 2. In the game, pick **windowed** mode and a 16:9 resolution that matches your screen height (2560×1440 on a 5120×1440 or 3440×1440 monitor, 1920×1080 on a 3840×1080 or 2560×1080 monitor).
 3. Click the game window and press **Alt+Up**.
 
+**Mouse off, or picture stretched?** Some older games don't notice that their window was resized. Press **Alt+Shift+Up** instead: it centers the game without resizing it, with black around it.
+
 On an ultrawide monitor, the center slot is exactly a 16:9 screen, so the game becomes a borderless 16:9 picture in the middle, at its full resolution, without scaling. Next to it you get:
 
 - **Space on the sides** for a guide, chat, Discord or youtube/twitch etc, each snapped with Alt+Left / Alt+Right.
@@ -74,6 +76,7 @@ Remove-Item "$([Environment]::GetFolderPath('Startup'))\ultrawideTools.lnk"
 | --- | --- |
 | Alt+Left | Snap the active window to the left slot (press again to put it back) |
 | Alt+Up | Snap the active window to the center slot (press again to put it back) |
+| Alt+Shift+Up | Center the active window without resizing it, for games where the mouse is off after Alt+Up |
 | Alt+Right | Snap the active window to the right slot (press again to put it back) |
 | Alt+Down | Hide / show the taskbar |
 | Alt+Shift+Left | Cycle the left dimmer (darker on each press, then off) |
@@ -97,6 +100,7 @@ Snapping a window into a slot that's taken puts the window that was there back w
 KEY_SNAP_LEFT     := "!vk25"     ; Alt+Left         snap to the left slot
 KEY_SNAP_CENTER   := "!vk26"     ; Alt+Up           snap to the center slot
 KEY_SNAP_RIGHT    := "!vk27"     ; Alt+Right        snap to the right slot
+KEY_CENTER_AS_IS  := "!+vk26"    ; Alt+Shift+Up     center without resizing (for games where the mouse is off)
 KEY_TASKBAR       := "!vk28"     ; Alt+Down         hide / show the taskbar
 KEY_DIM_LEFT      := "!+vk25"    ; Alt+Shift+Left   cycle the left dimmer
 KEY_DIM_RIGHT     := "!+vk27"    ; Alt+Shift+Right  cycle the right dimmer
